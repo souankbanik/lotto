@@ -7,6 +7,14 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('LottoGlobe App Engine Initialized.');
   console.info('Developer Note: Ensure a square 32x32px or 64x64px PNG icon file named "favicon.png" is placed inside "assets/images/" to load browser tab favicons correctly.');
   
+  // Dynamically update today's date in the main H1 heading
+  const h1 = document.querySelector('h1');
+  if (h1 && (h1.textContent.includes('Today') || h1.textContent.includes('Result'))) {
+    const today = getISTTime();
+    const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
+    h1.textContent = h1.textContent.replace(/\(\d{1,2}-\d{1,2}-\d{4}\)/, `(${dateStr})`).replace(/\d{1,2}-\d{1,2}-\d{4}/, dateStr);
+  }
+  
   // Highlight active navigation link based on current path
   const currentPath = window.location.pathname;
   const navLinks = document.querySelectorAll('.nav-link');
