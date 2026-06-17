@@ -1,0 +1,48 @@
+name: Daily Results Rotation
+
+on:
+  schedule:
+    # Daily at 12:05 AM IST (6:35 PM UTC / 18:35 UTC)
+    - cron: '35 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rotate-results:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Run Rotation Script
+        run: python scripts/rotate_results.py
+
+      - name: Commit and Push Changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/images/archive/
+          # Only commit and push if there are modified archive images
+          if ! git diff --cached --quiet; then
+            git commit -m "Daily rotation: roll today's results into yesterday's slot [skip ci]"
+            git push
+          else
+            echo "No changes in archive. Nothing to commit."
+          fi
+
+      - name: FTP Deploy Images to cPanel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./assets/images/
+          server-dir: ./public_html/assets/images/
