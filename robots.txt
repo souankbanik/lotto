@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lottoglobe.xyz/sitemap.xml
+Sitemap: https://lottoglobe.xyz/sitemap-main.xml
