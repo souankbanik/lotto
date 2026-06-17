@@ -1489,3 +1489,15 @@ a:hover {
   color: #0A2540 !important;
 }
 
+
+/* Responsive Ad Banners styling */
+.ad-container-top { text-align: center; margin: 20px 0; }
+.ad-container-rect { text-align: center; margin: 20px auto; max-width: 300px; }
+@media (min-width: 769px) {
+  .desktop-ad { display: block !important; }
+  .mobile-ad { display: none !important; }
+}
+@media (max-width: 768px) {
+  .desktop-ad { display: none !important; }
+  .mobile-ad { display: block !important; }
+}
