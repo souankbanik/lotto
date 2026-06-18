@@ -33,24 +33,25 @@ jobs:
       - name: Run Scraper Script
         run: python scripts/scrape_results.py
 
+      - name: Update SEO Meta Tags
+        run: python scripts/update_seo.py
+
       - name: Commit and Push Changes
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add assets/images/
-          # Only commit and push if there are modified files in assets/images/
+          git add assets/images/ in/index.html
+          # Only commit and push if there are modified files
           if ! git diff --cached --quiet; then
-            git commit -m "Update daily lottery result images [skip ci]"
+            git commit -m "Update daily lottery result images and SEO tags [skip ci]"
             git push
           else
             echo "No new results uploaded yet. Nothing to commit."
           fi
 
       - name: FTP Deploy Images to cPanel
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./assets/images/
-          server-dir: ./public_html/assets/images/
+        run: python scripts/deploy_ftp.py
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
