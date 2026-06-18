@@ -118,32 +118,35 @@ def main():
     images_dir = os.path.join(repo_root, "assets", "images")
     os.makedirs(images_dir, exist_ok=True)
     
+    # Always fetch and update all available files once at the beginning of the run
+    # to catch any late uploads from previous draw slots immediately.
+    print("Pre-fetching all available results listed on official site...")
+    try:
+        html = fetch_homepage()
+        html_clean = re.sub(r'<!--.*?-->', '', html, flags=re.DOTALL)
+        pdf_filenames = re.findall(r'id=["\']([A-Za-z0-9\._\-]+\.PDF)["\']', html_clean, re.IGNORECASE)
+        
+        results = {"1pm": None, "6pm": None, "8pm": None}
+        for name in pdf_filenames:
+            name_upper = name.upper()
+            if name_upper.startswith("MN"): results["1pm"] = name
+            elif name_upper.startswith("DN") or name_upper.startswith("DD"): results["6pm"] = name
+            elif name_upper.startswith("EN") or name_upper.startswith("ED"): results["8pm"] = name
+            
+        targets = {"1pm": "dear_result_1pm.png", "6pm": "dear_result_6pm.png", "8pm": "dear_result_8pm.png"}
+        for key, filename in results.items():
+            if filename:
+                pdf_temp_path = os.path.join(script_dir, f"temp_{key}.pdf")
+                png_dest_path = os.path.join(images_dir, targets[key])
+                if download_pdf(filename, pdf_temp_path):
+                    convert_pdf_to_png(pdf_temp_path, png_dest_path)
+                    if os.path.exists(pdf_temp_path): os.remove(pdf_temp_path)
+    except Exception as e:
+        print("Pre-fetch failed:", e)
+        
     target_key = get_target_draw_key()
     if not target_key:
-        print("Scraper ran outside of peak result hours. Fetching all available listed results once.")
-        # Default behavior: run once for all available files
-        try:
-            html = fetch_homepage()
-            html_clean = re.sub(r'<!--.*?-->', '', html, flags=re.DOTALL)
-            pdf_filenames = re.findall(r'id=["\']([A-Za-z0-9\._\-]+\.PDF)["\']', html_clean, re.IGNORECASE)
-            
-            results = {"1pm": None, "6pm": None, "8pm": None}
-            for name in pdf_filenames:
-                name_upper = name.upper()
-                if name_upper.startswith("MN"): results["1pm"] = name
-                elif name_upper.startswith("DN") or name_upper.startswith("DD"): results["6pm"] = name
-                elif name_upper.startswith("EN") or name_upper.startswith("ED"): results["8pm"] = name
-                
-            targets = {"1pm": "dear_result_1pm.png", "6pm": "dear_result_6pm.png", "8pm": "dear_result_8pm.png"}
-            for key, filename in results.items():
-                if filename:
-                    pdf_temp_path = os.path.join(script_dir, f"temp_{key}.pdf")
-                    png_dest_path = os.path.join(images_dir, targets[key])
-                    if download_pdf(filename, pdf_temp_path):
-                        convert_pdf_to_png(pdf_temp_path, png_dest_path)
-                        if os.path.exists(pdf_temp_path): os.remove(pdf_temp_path)
-        except Exception as e:
-            print("Fallback execution failed:", e)
+        print("Scraper ran outside of peak result hours. Finished.")
         return
 
     print(f"Starting look-ahead scraper loop targeting the {target_key} draw...")
