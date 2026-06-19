@@ -59,8 +59,18 @@ def main():
         
     try:
         print(f"Connecting to FTP: {server}")
-        ftp = ftplib.FTP(server)
-        ftp.login(username, password)
+        # Try secure FTPS first
+        try:
+            print("Attempting Secure FTP over TLS (FTPS)...")
+            ftp = ftplib.FTP_TLS(server)
+            ftp.login(username, password)
+            ftp.prot_p() # secure data channel
+            print("Connected securely via FTPS.")
+        except Exception as tls_err:
+            print(f"FTPS connection failed ({tls_err}). Falling back to plain FTP...")
+            ftp = ftplib.FTP(server)
+            ftp.login(username, password)
+            print("Connected via plain FTP.")
         
         # Navigate to public_html/assets/images
         ftp.cwd("public_html")
